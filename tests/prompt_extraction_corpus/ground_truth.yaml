@@ -1,0 +1,325 @@
+# Ground truth for the prompt extraction corpus. Schema and rules: README.md.
+version: 1
+files:
+  - path: langchain/tool_errors.py
+    framework: langchain
+    provenance:
+      origin: upstream
+      repo: https://github.com/langchain-ai/langchain
+      commit: fb831a9eebaf71a063c955b5a9efee4c8f6f704b
+      source_path: libs/langchain_v1/examples/mcp/tool_errors.py
+      license: MIT
+      license_file: LICENSES/langchain.txt
+      sha256: 997e5b2a848dffa58711f3e5a228edc751c66ee7aabcceb9fd5d5ae701583214
+    system_prompts:
+      - id: lc-tool-errors
+        start_line: 31
+        end_line: 31
+        form: literal
+        reaches_model_as: 'create_agent(system_prompt=...)'
+        control: lc-tool-errors-user
+    controls:
+      - id: lc-tool-errors-user
+        start_line: 34
+        end_line: 34
+        kind: user_message
+      - id: lc-tool-errors-docstring
+        start_line: 1
+        end_line: 9
+        kind: docstring
+  - path: langchain/stuff_prompt.py
+    framework: langchain
+    provenance:
+      origin: upstream
+      repo: https://github.com/langchain-ai/langchain
+      commit: fb831a9eebaf71a063c955b5a9efee4c8f6f704b
+      source_path: libs/langchain/langchain_classic/chains/question_answering/stuff_prompt.py
+      license: MIT
+      license_file: LICENSES/langchain.txt
+      sha256: ecd9e6558aa4eb499f44bca65c98a75b6454d49bc675c28cc9f078fb3c7ee98f
+    system_prompts:
+      - id: lc-stuff-system
+        start_line: 23
+        end_line: 26
+        form: literal
+        reaches_model_as: 'SystemMessagePromptTemplate.from_template(...)'
+        control: lc-stuff-completion
+    controls:
+      - id: lc-stuff-completion
+        start_line: 13
+        end_line: 18
+        kind: user_message
+  - path: langchain/comparison_prompt.py
+    framework: langchain
+    provenance:
+      origin: upstream
+      repo: https://github.com/langchain-ai/langchain
+      commit: fb831a9eebaf71a063c955b5a9efee4c8f6f704b
+      source_path: libs/langchain/langchain_classic/evaluation/comparison/prompt.py
+      license: MIT
+      license_file: LICENSES/langchain.txt
+      sha256: 6b102ef792f727a23cd8fdce45d7367612e0abb9e6e9e439bbe51bc4075bc7fa
+    system_prompts:
+      - id: lc-comparison-judge
+        start_line: 10
+        end_line: 24
+        form: literal
+        reaches_model_as: 'ChatPromptTemplate.from_messages([("system", ...)])'
+        control: lc-comparison-human
+    controls:
+      - id: lc-comparison-human
+        start_line: 35
+        end_line: 39
+        kind: user_message
+      - id: lc-comparison-human-reference
+        start_line: 49
+        end_line: 56
+        kind: user_message
+      - id: lc-comparison-docstring
+        start_line: 1
+        end_line: 6
+        kind: docstring
+  - path: crewai/llm_guardrail.py
+    framework: crewai
+    provenance:
+      origin: upstream
+      repo: https://github.com/crewAIInc/crewAI
+      commit: b41e71b01df24d7efa013e1f876e454bd8d64a51
+      source_path: lib/crewai/src/crewai/tasks/llm_guardrail.py
+      license: MIT
+      license_file: LICENSES/crewAI.txt
+      sha256: 8c55fd5f16391fbbd528dc3bbae5938eb2adb62944242c67f22a32f2f61ba8e7
+    system_prompts:
+      - id: crew-guardrail
+        start_line: 72
+        end_line: 74
+        form: literal
+        reaches_model_as: 'Agent(role=..., goal=..., backstory=...)'
+        control: crew-guardrail-query
+    controls:
+      - id: crew-guardrail-query
+        start_line: 78
+        end_line: 92
+        kind: user_message
+      - id: crew-guardrail-error
+        start_line: 129
+        end_line: 129
+        kind: error
+  - path: crewai/stagehand_example.py
+    framework: crewai
+    provenance:
+      origin: upstream
+      repo: https://github.com/crewAIInc/crewAI
+      commit: b41e71b01df24d7efa013e1f876e454bd8d64a51
+      source_path: lib/crewai-tools/src/crewai_tools/tools/stagehand_tool/example.py
+      license: MIT
+      license_file: LICENSES/crewAI.txt
+      sha256: 9c168bbb00a0e44664b7edfa360649f5e84eadbd1c15bfba31e4c215e0d9051d
+    system_prompts:
+      - id: crew-stagehand
+        start_line: 45
+        end_line: 65
+        form: literal
+        reaches_model_as: 'Agent(role=..., goal=..., backstory=...)'
+        control: crew-stagehand-task
+    controls:
+      - id: crew-stagehand-task
+        start_line: 75
+        end_line: 80
+        kind: task_description
+      - id: crew-stagehand-docstring
+        start_line: 1
+        end_line: 16
+        kind: docstring
+  - path: crewai/openai_adapter.py
+    framework: crewai
+    provenance:
+      origin: upstream
+      repo: https://github.com/crewAIInc/crewAI
+      commit: b41e71b01df24d7efa013e1f876e454bd8d64a51
+      source_path: lib/crewai/src/crewai/agents/agent_adapters/openai_agents/openai_adapter.py
+      license: MIT
+      license_file: LICENSES/crewAI.txt
+      sha256: 0845e261d9e412941feebad814f1bc617cc00e89c5edc57cf4e5112257e32668
+    system_prompts:
+      - id: crew-openai-adapter
+        start_line: 98
+        end_line: 106
+        form: interpolated
+        reaches_model_as: 'OpenAIAgent(instructions=...), through _build_system_prompt()'
+        control: crew-openai-adapter-docstring
+    controls:
+      - id: crew-openai-adapter-docstring
+        start_line: 90
+        end_line: 97
+        kind: docstring
+      - id: crew-openai-adapter-error
+        start_line: 166
+        end_line: 166
+        kind: log
+  - path: autogen/app_team.py
+    framework: autogen
+    provenance:
+      origin: upstream
+      repo: https://github.com/microsoft/autogen
+      commit: 8390985108cb1e3881f5f7297765758d8ad2540c
+      source_path: python/samples/agentchat_chainlit/app_team.py
+      license: MIT
+      license_file: LICENSES/autogen.txt
+      sha256: 27eac49390634752ae8b7fea470be5ff2f8fd8eacbce10fe30c0fe0538c65e4d
+    system_prompts:
+      - id: ag-team-assistant
+        start_line: 25
+        end_line: 25
+        form: literal
+        reaches_model_as: 'AssistantAgent(system_message=...)'
+        control: ag-team-starter
+      - id: ag-team-critic
+        start_line: 33
+        end_line: 34
+        form: literal
+        reaches_model_as: 'AssistantAgent(system_message=...)'
+        control: ag-team-status
+    controls:
+      - id: ag-team-starter
+        start_line: 62
+        end_line: 62
+        kind: user_message
+      - id: ag-team-status
+        start_line: 94
+        end_line: 94
+        kind: user_facing_copy
+  - path: autogen/web_surfer_prompts.py
+    framework: autogen
+    provenance:
+      origin: upstream
+      repo: https://github.com/microsoft/autogen
+      commit: 8390985108cb1e3881f5f7297765758d8ad2540c
+      source_path: python/packages/autogen-ext/src/autogen_ext/agents/web_surfer/_prompts.py
+      license: MIT
+      license_file: LICENSES/autogen.txt
+      sha256: ea0f861c09052bf102d41d2bde53909009a6fd501b59f628f20fb334ceb85ba9
+    system_prompts:
+      - id: ag-web-surfer-qa
+        start_line: 40
+        end_line: 42
+        form: literal
+        reaches_model_as: 'SystemMessage(content=...), in _multimodal_web_surfer.py'
+        control: ag-web-surfer-qa-user
+    controls:
+      - id: ag-web-surfer-qa-user
+        start_line: 46
+        end_line: 46
+        kind: user_message
+      - id: ag-web-surfer-tool-mm
+        start_line: 1
+        end_line: 18
+        kind: user_message
+      - id: ag-web-surfer-tool-text
+        start_line: 20
+        end_line: 37
+        kind: user_message
+  - path: autogen/magentic_one_coder_agent.py
+    framework: autogen
+    provenance:
+      origin: upstream
+      repo: https://github.com/microsoft/autogen
+      commit: 8390985108cb1e3881f5f7297765758d8ad2540c
+      source_path: python/packages/autogen-ext/src/autogen_ext/agents/magentic_one/_magentic_one_coder_agent.py
+      license: MIT
+      license_file: LICENSES/autogen.txt
+      sha256: 24a39ce3481f4b2b6165db7af6e3cc905288e92393ee3167d8d6a2098b95e0df
+    system_prompts:
+      - id: ag-coder
+        start_line: 10
+        end_line: 19
+        form: literal
+        reaches_model_as: 'AssistantAgent.__init__(system_message=...)'
+        control: ag-coder-description
+    controls:
+      - id: ag-coder-description
+        start_line: 8
+        end_line: 8
+        kind: agent_description
+      - id: ag-coder-docstring
+        start_line: 23
+        end_line: 26
+        kind: docstring
+  - path: autogen/distributed_group_chat_agents.py
+    framework: autogen
+    provenance:
+      origin: upstream
+      repo: https://github.com/microsoft/autogen
+      commit: 8390985108cb1e3881f5f7297765758d8ad2540c
+      source_path: python/samples/core_distributed-group-chat/_agents.py
+      license: MIT
+      license_file: LICENSES/autogen.txt
+      sha256: b8ae5eaa4f6684e210e7e6fdb4f853696af622ba85dbeeddfc446c83ba27e07e
+    system_prompts:
+      - id: ag-group-chat-selector
+        start_line: 121
+        end_line: 128
+        form: interpolated
+        reaches_model_as: 'SystemMessage(content=...)'
+        control: ag-group-chat-persona
+    controls:
+      - id: ag-group-chat-persona
+        start_line: 51
+        end_line: 51
+        kind: user_message
+      - id: ag-group-chat-finish
+        start_line: 137
+        end_line: 137
+        kind: user_facing_copy
+  - path: authored/system_vs_log.py
+    framework: langchain
+    provenance:
+      origin: authored
+      license: MIT
+      note: "The paired example pshkv suggested in issue #5."
+    system_prompts:
+      - id: pair-system-message
+        start_line: 16
+        end_line: 16
+        form: literal
+        reaches_model_as: 'SystemMessage(content=...)'
+        control: pair-log
+    controls:
+      - id: pair-log
+        start_line: 23
+        end_line: 23
+        kind: log
+  - path: authored/interpolated_vs_error.py
+    framework: autogen
+    provenance:
+      origin: authored
+      license: MIT
+      note: "Same variable name, different destination."
+    system_prompts:
+      - id: pair-instructions-agent
+        start_line: 11
+        end_line: 11
+        form: interpolated
+        reaches_model_as: 'AssistantAgent(system_message=...)'
+        control: pair-instructions-email
+    controls:
+      - id: pair-instructions-email
+        start_line: 16
+        end_line: 16
+        kind: user_facing_copy
+      - id: pair-instructions-error
+        start_line: 22
+        end_line: 22
+        kind: error
+  - path: authored/skill_system.py
+    framework: none
+    provenance:
+      origin: authored
+      license: MIT
+      note: "The <skill_system> shape from issue #8, reduced."
+    system_prompts: []
+    controls: []
+    fragments:
+      - id: skill-system-section
+        start_line: 14
+        end_line: 17
