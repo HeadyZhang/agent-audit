@@ -58,11 +58,16 @@ def load_ground_truth() -> List[Dict[str, Any]]:
 
 def reported_lines(path: Path) -> Dict[int, List[str]]:
     """Lines the prompt heuristics report in one file, with the pattern types on each."""
+    # The scanner logs a file it can't parse and returns nothing for it, which would
+    # otherwise read as "no findings".
+    results = PythonScanner().scan(path)
+    if len(results) != 1:
+        raise RuntimeError(f"{path} could not be scanned")
+
     lines: Dict[int, List[str]] = {}
-    for result in PythonScanner().scan(path):
-        for pattern in result.dangerous_patterns:
-            if pattern["type"] in PROMPT_PATTERN_TYPES:
-                lines.setdefault(pattern["line"], []).append(pattern["type"])
+    for pattern in results[0].dangerous_patterns:
+        if pattern["type"] in PROMPT_PATTERN_TYPES:
+            lines.setdefault(pattern["line"], []).append(pattern["type"])
     return {line: sorted(set(types)) for line, types in sorted(lines.items())}
 
 

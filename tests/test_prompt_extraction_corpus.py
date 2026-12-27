@@ -106,6 +106,13 @@ def test_provenance(entry):
     assert digest == provenance["sha256"], "the file is no longer the upstream file"
 
 
+def test_a_file_that_cannot_be_scanned_is_an_error(tmp_path):
+    broken = tmp_path / "broken.py"
+    broken.write_text("def (:\n", encoding="utf-8")
+    with pytest.raises(RuntimeError, match="broken.py"):
+        baseline.reported_lines(broken)
+
+
 def test_baseline_is_current():
     recorded = json.loads(baseline.BASELINE.read_text(encoding="utf-8"))
     assert baseline.measure() == recorded, (
