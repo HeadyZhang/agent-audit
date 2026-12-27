@@ -1,0 +1,118 @@
+{
+  "upstream_files": {
+    "system_prompts": 11,
+    "line_hit": {
+      "lines_scored": 5,
+      "lines_in_a_system_prompt": 1,
+      "precision": 0.2,
+      "prompts_hit": 1,
+      "recall": 0.0909,
+      "prompts_hit_by_form": {
+        "literal": {
+          "hit": 0,
+          "total": 9
+        },
+        "interpolated": {
+          "hit": 1,
+          "total": 2
+        }
+      }
+    },
+    "full_span": "not supported"
+  },
+  "all_files": {
+    "system_prompts": 13,
+    "line_hit": {
+      "lines_scored": 7,
+      "lines_in_a_system_prompt": 2,
+      "precision": 0.2857,
+      "prompts_hit": 2,
+      "recall": 0.1538,
+      "prompts_hit_by_form": {
+        "literal": {
+          "hit": 0,
+          "total": 10
+        },
+        "interpolated": {
+          "hit": 2,
+          "total": 3
+        }
+      }
+    },
+    "full_span": "not supported"
+  },
+  "reports": [
+    {
+      "file": "langchain/stuff_prompt.py",
+      "line": 19,
+      "patterns": [
+        "langchain_system_prompt_injectable"
+      ],
+      "verdict": "not_a_system_prompt",
+      "label": null
+    },
+    {
+      "file": "crewai/openai_adapter.py",
+      "line": 98,
+      "patterns": [
+        "system_prompt_fstring"
+      ],
+      "verdict": "system_prompt",
+      "label": "crew-openai-adapter"
+    },
+    {
+      "file": "autogen/web_surfer_prompts.py",
+      "line": 46,
+      "patterns": [
+        "system_prompt_fstring"
+      ],
+      "verdict": "not_a_system_prompt",
+      "label": "ag-web-surfer-qa-user"
+    },
+    {
+      "file": "autogen/web_surfer_prompts.py",
+      "line": 48,
+      "patterns": [
+        "prompt_return_fstring"
+      ],
+      "verdict": "not_a_system_prompt",
+      "label": null
+    },
+    {
+      "file": "autogen/web_surfer_prompts.py",
+      "line": 52,
+      "patterns": [
+        "prompt_return_fstring"
+      ],
+      "verdict": "not_a_system_prompt",
+      "label": null
+    },
+    {
+      "file": "authored/interpolated_vs_error.py",
+      "line": 11,
+      "patterns": [
+        "system_prompt_fstring"
+      ],
+      "verdict": "system_prompt",
+      "label": "pair-instructions-agent"
+    },
+    {
+      "file": "authored/interpolated_vs_error.py",
+      "line": 16,
+      "patterns": [
+        "system_prompt_fstring"
+      ],
+      "verdict": "not_a_system_prompt",
+      "label": "pair-instructions-email"
+    },
+    {
+      "file": "authored/skill_system.py",
+      "line": 14,
+      "patterns": [
+        "prompt_return_fstring"
+      ],
+      "verdict": "fragment",
+      "label": "skill-system-section"
+    }
+  ]
+}
