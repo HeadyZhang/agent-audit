@@ -1,7 +1,7 @@
 """Tool definition models for agent analysis."""
 
 from dataclasses import dataclass, field
-from typing import List, Optional, Set
+from typing import Any, Dict, List, Optional, Set
 from enum import Enum, auto
 
 
@@ -60,6 +60,9 @@ class ToolDefinition:
     # MCP-specific fields
     mcp_server: Optional[str] = None
     mcp_server_verified: bool = False
+    # As published by the server, for baseline comparison
+    input_schema: Dict[str, Any] = field(default_factory=dict)
+    annotations: Dict[str, Any] = field(default_factory=dict)
 
     # Security properties
     has_input_validation: bool = False

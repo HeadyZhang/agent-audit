@@ -2,11 +2,11 @@
   "provenance": {
     "schema_version": 1,
     "corpus_fingerprint": "515f4e47fbdc18b6fb79a563282c5768a89ed28bf6ed964ae9cd4643c3784d6c",
-    "source_fingerprint": "9bc0fceed7af6f1c45872c24c6349456f1899c137dfeb3ba42d2d12f7731e4bc",
-    "git_rev": "2a03089a3c15b9221dd06de9a33162ab82c28ccb",
-    "generated_at": "2026-09-13T08:48:45+00:00",
+    "source_fingerprint": "d1d3153b230ad3192d75111297443827b9205834f52a693e121c11f4956ab3e9",
+    "git_rev": "8c4c5cb9bddd4758b064577c912ee8afcaf5330f",
+    "generated_at": "2026-12-29T00:57:38+00:00",
     "runtime_package": {
-      "path": "/Users/heady/Documents/Research/agent-audit/agent-security-suite/packages/audit/agent_audit",
+      "path": "/tmp/agent-audit/packages/audit/agent_audit",
       "version": "0.20.0",
       "error": null,
       "is_this_checkout": true

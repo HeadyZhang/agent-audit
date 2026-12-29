@@ -162,6 +162,9 @@ Baseline files created by older versions remain readable by newer versions:
 | v0.8.0 format (with tiers) | v0.8.0+ |
 | v0.15.0 format (with confidence) | v0.15.0+ |
 
+MCP baselines (`inspect --baseline`) stay at version `1.0`. Releases after 0.20.0 also store each
+tool's input schema and annotations; older files load as before.
+
 When upgrading, existing baselines continue to function. New findings may appear if:
 - New rules were added
 - Detection logic was improved
