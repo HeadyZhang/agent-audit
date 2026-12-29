@@ -1,6 +1,6 @@
 """Guards for the Python 3.14 `ast.NameConstant` removal (branch fix/py314-blocker).
 
-`ast.NameConstant` was a deprecated alias for `ast.Constant` from Python 3.8 and was
+`ast.NameConstant` was a deprecated stand-in for `ast.Constant` from Python 3.8 and was
 REMOVED in 3.14 — `ast.NameConstant` now raises AttributeError on attribute access.
 
 Two sites in python_scanner.py referenced it as a "Python 3.7 compat" fallback:
@@ -14,8 +14,8 @@ Compare, Call, etc. So on 3.14 the fallback was evaluated (and blew up) precisel
 the ordinary non-literal code that real projects are full of: `shell=use_shell`,
 `while running:`.
 
-Because `ast.NameConstant is ast.Constant` on 3.8-3.13, the fallback branches were
-already unreachable-by-value there; removing them is behaviour-preserving on every
+Because only an `ast.Constant` node passes `isinstance(x, ast.NameConstant)` on 3.8-3.13,
+the fallback branches were already unreachable-by-value there; removing them is behaviour-preserving on every
 supported version. These tests cover both halves of that claim:
 
   1. Non-literal `shell=` / `while` tests must scan without raising (the 3.14 fix).
@@ -59,9 +59,15 @@ def test_ast_name_constant_is_gone_on_this_interpreter():
     if sys.version_info >= (3, 14):
         assert not hasattr(ast, "NameConstant")
     else:
-        # On 3.8-3.13 it is a deprecated alias, which is why removing the fallback
+        # On 3.8-3.13 it is a deprecated class of its own whose isinstance() check
+        # accepts only ast.Constant nodes, which is why removing the fallback
         # branches cannot change behaviour there.
-        assert getattr(ast, "NameConstant", ast.Constant) is ast.Constant
+        true_node, name_node = (
+            ast.parse(source, mode="eval").body for source in ("True", "running")
+        )
+        assert type(true_node) is ast.Constant
+        assert isinstance(true_node, ast.NameConstant)
+        assert not isinstance(name_node, ast.NameConstant)
 
 
 class TestShellKeywordNonLiteral:

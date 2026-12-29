@@ -47,7 +47,7 @@ import json
 import logging
 import os
 from dataclasses import dataclass
-from typing import Dict, Literal, Optional, Protocol
+from typing import Any, Dict, Literal, Optional, Protocol
 
 
 logger = logging.getLogger(__name__)
@@ -194,6 +194,8 @@ class SemanticJudge:
 
     def __init__(self, client: Optional[object] = None) -> None:
         self._cache: Dict[str, JudgeVerdict] = {}
+        # The SDK is optional and imported lazily, so the client has no static type.
+        self._client: Any
         if client is not None:
             self._client = client
             return

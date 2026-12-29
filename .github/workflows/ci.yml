@@ -65,7 +65,9 @@ jobs:
           python-version: '3.11'
 
       - name: Install linters
-        run: pip install ruff mypy types-PyYAML
+        # Same versions as packages/audit/poetry.lock. Unpinned, a new ruff release
+        # with other default rules fails this job without any change to the code.
+        run: pip install ruff==0.1.15 mypy==1.19.1 types-PyYAML
 
       - name: Run ruff
         run: ruff check packages/audit --output-format=github
