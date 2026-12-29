@@ -3,14 +3,12 @@
 from __future__ import annotations
 
 import json
-import os
 from pathlib import Path
 
 import pytest
 
 from agent_audit.report.generator import ReportGenerator
 from agent_audit.report.styles import (
-    CATEGORY_TO_ASI,
     Colors,
     OWASP_ASI_CATEGORIES,
     SEVERITY_COLORS,

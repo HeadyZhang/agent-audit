@@ -64,7 +64,7 @@ def report(
     """
     try:
         from agent_audit.report.generator import ReportGenerator
-    except ImportError as exc:
+    except ImportError:
         console.print(
             "[red]Error:[/red] PDF report generation requires additional dependencies.\n"
             "Install with: [bold]pip install agent-audit\\[report][/bold]",

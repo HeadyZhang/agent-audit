@@ -22,24 +22,18 @@ from agent_audit.report.styles import (
 
 try:
     from reportlab.lib import colors as rl_colors
-    from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT, TA_JUSTIFY
+    from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
-    from reportlab.lib.units import mm, inch
     from reportlab.platypus import (
-        BaseDocTemplate,
-        Frame,
         Image,
-        NextPageTemplate,
         PageBreak,
-        PageTemplate,
         Paragraph,
         SimpleDocTemplate,
         Spacer,
         Table,
         TableStyle,
     )
-    from reportlab.graphics.shapes import Drawing, Rect, String
     HAS_REPORTLAB = True
 except ImportError:
     HAS_REPORTLAB = False
@@ -282,7 +276,6 @@ class ReportGenerator:
         scan_path = data.get("scan_path", "")
 
         # Background block (simulated with a colored table)
-        cover_data = [[""]]
         cover_inner = []
 
         # Logo
@@ -398,7 +391,7 @@ class ReportGenerator:
         )
 
         # Wrap in a colored table for background
-        cover_data = [[cover_inner]]
+        cover_data: List[Any] = [[cover_inner]]
         page_w = A4[0] - PAGE_MARGIN_LEFT - PAGE_MARGIN_RIGHT
         cover_table = Table(cover_data, colWidths=[page_w], rowHeights=[580])
         cover_table.setStyle(
@@ -626,8 +619,6 @@ class ReportGenerator:
     def _build_owasp_coverage(self, data: Dict[str, Any]) -> List:
         story = []
         findings = data.get("findings", [])
-        summary = data.get("summary", {})
-        by_category = summary.get("by_category", {})
 
         story.append(Paragraph("3. OWASP Agentic Top 10 Coverage", self._styles["h1"]))
 
@@ -1180,7 +1171,7 @@ class ReportGenerator:
         canvas.setFillColor(_rl_color(Colors.DARK_GRAY))
         canvas.drawString(
             PAGE_MARGIN_LEFT, PAGE_MARGIN_BOTTOM - 28,
-            f"agent-audit — AI Agent Security Audit Report",
+            "agent-audit — AI Agent Security Audit Report",
         )
         canvas.drawRightString(
             page_w - PAGE_MARGIN_RIGHT, PAGE_MARGIN_BOTTOM - 28,

@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 import io
-from typing import Dict, List, Tuple
+from typing import Dict, Tuple
 
 from agent_audit.report.styles import (
     Colors,
     SEVERITY_COLORS,
     TIER_COLORS,
-    OWASP_ASI_CATEGORIES,
     CATEGORY_TO_ASI,
 )
 
@@ -141,8 +140,8 @@ def create_tier_donut_chart(by_tier: Dict[str, int]) -> bytes:
     )
 
     legend_patches = [
-        mpatches.Patch(color=c, label=f"{l} ({v})")
-        for l, v, c in zip(labels, values, colors)
+        mpatches.Patch(color=c, label=f"{label} ({v})")
+        for label, v, c in zip(labels, values, colors)
     ]
     ax.legend(
         handles=legend_patches, loc="lower center",
@@ -229,9 +228,7 @@ def create_risk_gauge(score: float) -> bytes:
 
     fig, ax = plt.subplots(figsize=(3.5, 2.2), subplot_kw={"projection": "polar"})
 
-    # Gauge spans from pi to 0 (left to right semicircle)
-    theta_bg = np.linspace(np.pi, 0, 100)
-
+    # Gauge spans from pi to 0 (left to right semicircle).
     # Background arc segments: green → yellow → red
     segments = [
         (np.linspace(np.pi, np.pi * 0.6, 30), _rgb_to_hex(Colors.RISK_LOW)),
@@ -296,10 +293,6 @@ def create_owasp_coverage_chart(
     _check_matplotlib()
 
     asi_ids = [f"ASI-{i:02d}" for i in range(1, 11)]
-    labels = [
-        f"{aid}\n{OWASP_ASI_CATEGORIES[aid]['title']}"
-        for aid in asi_ids
-    ]
     values = [findings_by_asi.get(aid, 0) for aid in asi_ids]
     covered = sum(1 for v in values if v > 0)
 
