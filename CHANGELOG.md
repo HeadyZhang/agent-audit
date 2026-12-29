@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `agent-audit inspect --compare <file>` compares a live MCP server with a saved baseline without
+  writing to it, in terminal and JSON output.
+- AGENT-054 findings for tools now say which input schema fields, annotations or description
+  changed, with old and new values and a `wider`, `narrower` or `review` label. Detection is still
+  hash-based, and severity and confidence are unchanged.
+- MCP baselines store tool annotations, and a change to them is reported as drift.
+
+### Fixed
+
+- `inspect --baseline` saved an empty input schema for every tool, so a later schema change could
+  not be detected. It now saves the schema the server published. Baselines from earlier versions
+  still load, and their tools are listed as not recorded instead of as drift.
+
 ## [0.20.0] - 2026-08-11
 
 This is a correction release. The improvements are real, but the first thing an existing

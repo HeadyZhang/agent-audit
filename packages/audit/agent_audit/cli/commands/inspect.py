@@ -1,26 +1,74 @@
 """Inspect command for probing MCP servers."""
 
 import asyncio
+import json
 import sys
-from typing import Optional
+from dataclasses import replace
+from typing import Any, Dict, Optional
 
 import click
 from rich.console import Console
+from rich.markup import escape
 from rich.table import Table
 from rich.panel import Panel
 
+from agent_audit.scanners.mcp_baseline import BaselineData, MCPBaselineManager
 from agent_audit.scanners.mcp_inspector import MCPInspector, MCPInspectionResult
 from agent_audit.utils.mcp_client import TransportType
 
 console = Console()
 
 
-def render_inspection_result(result: MCPInspectionResult, output_format: str = "terminal"):
+def render_inspection_result(
+    result: MCPInspectionResult,
+    output_format: str = "terminal",
+    comparison: Optional[Dict[str, Any]] = None,
+):
     """Render inspection result to the console."""
     if output_format == "json":
-        _render_json(result)
+        _render_json(result, comparison)
     else:
         _render_terminal(result)
+        if comparison is not None:
+            _render_comparison(comparison)
+
+
+def _short(value: Any, limit: int = 80) -> str:
+    """One line of a value the server controls, safe to print."""
+    text = json.dumps(value, ensure_ascii=True, default=str)
+    return escape(text if len(text) <= limit else text[:limit - 3] + "...")
+
+
+def _render_comparison(comparison: Dict[str, Any]):
+    """Render drift against a saved baseline (AGENT-054)."""
+    drift = comparison["drift"]
+    console.print(f"\n[bold]Baseline Comparison ({len(drift)} changed)[/bold]")
+    if not drift:
+        console.print("[dim]No drift from the baseline[/dim]")
+
+    colors = {"wider": "yellow", "narrower": "green", "review": "cyan"}
+    for finding in drift:
+        console.print(f"  AGENT-054: {_plain_text(finding['details'])}")
+        for change in finding["changes"]:
+            color = colors.get(change["kind"], "white")
+            console.print(
+                f"    [{color}]{change['kind']}[/{color}] "
+                f"{_plain_text(change['field'])}: {_plain_text(change['message'])}"
+            )
+            if change["old"] is not None or change["new"] is not None:
+                console.print(f"      [dim]{_short(change['old'])} -> {_short(change['new'])}[/dim]")
+
+    missing = comparison["not_recorded"]
+    if missing:
+        console.print(
+            f"  [dim]{len(missing)} tool(s) not fully compared: this baseline was saved without "
+            f"their schema or annotations. Save a new one with --baseline.[/dim]"
+        )
+
+
+def _plain_text(text: str) -> str:
+    """Drop control characters and Rich markup from server-controlled text."""
+    return escape("".join(c if c.isprintable() else "?" for c in text))
 
 
 def _render_terminal(result: MCPInspectionResult):
@@ -131,11 +179,9 @@ def _render_terminal(result: MCPInspectionResult):
                 console.print(f"  [{color}]⚠ {severity.upper()}[/{color}]: {desc}")
 
 
-def _render_json(result: MCPInspectionResult):
+def _render_json(result: MCPInspectionResult, comparison: Optional[Dict[str, Any]] = None):
     """Render result as JSON."""
-    import json
-
-    output = {
+    output: Dict[str, Any] = {
         "server_name": result.server_name,
         "server_version": result.server_version,
         "transport": result.transport.value,
@@ -152,8 +198,48 @@ def _render_json(result: MCPInspectionResult):
         "prompts": result.prompts,
         "findings": result.findings,
     }
+    if comparison is not None:
+        output["baseline_comparison"] = comparison
 
     console.print_json(json.dumps(output, indent=2))
+
+
+def _inspection_data(result: MCPInspectionResult) -> Dict[str, Any]:
+    """The inspection in the shape MCPBaselineManager reads."""
+    return {
+        result.server_name or "unknown": {
+            "tools": [
+                {
+                    "name": t.name,
+                    "description": t.description,
+                    "inputSchema": t.input_schema,
+                    "annotations": t.annotations,
+                }
+                for t in result.tools
+            ],
+            "resources": result.resources,
+            "prompts": result.prompts,
+        }
+    }
+
+
+def compare_with_baseline(
+    result: MCPInspectionResult, baseline: BaselineData, baseline_path: str
+) -> Dict[str, Any]:
+    """Compare one inspected server with a saved baseline. Writes nothing."""
+    current = _inspection_data(result)
+    # The baseline may hold other servers. This inspection says nothing about them.
+    same_server = replace(
+        baseline, servers={k: v for k, v in baseline.servers.items() if k in current}
+    )
+    mgr = MCPBaselineManager(baseline_path)
+    drift = mgr.detect_drift(current, same_server)
+    drift.sort(key=lambda f: (f.component_type, f.component_name, f.details))
+    return {
+        "baseline": baseline_path,
+        "drift": [f.to_dict() for f in drift],
+        "not_recorded": mgr.find_unrecorded(current, same_server),
+    }
 
 
 async def run_inspect_async(
@@ -162,9 +248,18 @@ async def run_inspect_async(
     timeout: int,
     output_format: str,
     baseline_path: Optional[str] = None,
-    update_baseline: bool = False
+    update_baseline: bool = False,
+    compare_path: Optional[str] = None
 ) -> int:
     """Run the inspection asynchronously."""
+    saved: Optional[BaselineData] = None
+    if compare_path:
+        # Read it first: a wrong path should fail before a server is started.
+        saved = MCPBaselineManager(compare_path).load_baseline()
+        if saved is None:
+            click.echo(f"Error: cannot read baseline: {compare_path}", err=True)
+            return 2
+
     inspector = MCPInspector(timeout=timeout)
 
     # Determine transport type
@@ -173,28 +268,14 @@ async def run_inspect_async(
         transport_type = TransportType(transport)
 
     result = await inspector.inspect(target, transport_type)
-    render_inspection_result(result, output_format)
+    comparison = None
+    if saved is not None and compare_path and result.connected:
+        comparison = compare_with_baseline(result, saved, compare_path)
+    render_inspection_result(result, output_format, comparison)
 
     # v0.17.0: Save baseline if requested
     if baseline_path and result.connected:
-        from agent_audit.scanners.mcp_baseline import MCPBaselineManager
-
-        server_name = result.server_name or "unknown"
-        inspection_data = {
-            server_name: {
-                "tools": [
-                    {
-                        "name": t.name,
-                        "description": t.description,
-                        "inputSchema": {},
-                    }
-                    for t in result.tools
-                ],
-                "resources": result.resources,
-                "prompts": result.prompts,
-            }
-        }
-
+        inspection_data = _inspection_data(result)
         mgr = MCPBaselineManager(baseline_path)
 
         if update_baseline:
@@ -226,13 +307,15 @@ def run_inspect(
     timeout: int,
     output_format: str,
     baseline_path: Optional[str] = None,
-    update_baseline: bool = False
+    update_baseline: bool = False,
+    compare_path: Optional[str] = None
 ) -> int:
     """Run the inspection."""
     return asyncio.run(run_inspect_async(
         target, transport, timeout, output_format,
         baseline_path=baseline_path,
-        update_baseline=update_baseline
+        update_baseline=update_baseline,
+        compare_path=compare_path
     ))
 
 
@@ -247,8 +330,10 @@ def run_inspect(
               help='Save inspection results as MCP baseline file for drift detection')
 @click.option('--update', is_flag=True, default=False,
               help='Update existing baseline (merge) instead of overwriting')
+@click.option('--compare', type=click.Path(),
+              help='Compare with a saved baseline file and explain what changed (never writes to it)')
 def inspect(transport_type: str, target: tuple, timeout: int, output_format: str,
-            baseline: Optional[str], update: bool):
+            baseline: Optional[str], update: bool, compare: Optional[str]):
     """
     Inspect a running MCP server and analyze its tools.
 
@@ -268,7 +353,14 @@ def inspect(transport_type: str, target: tuple, timeout: int, output_format: str
     Use --baseline to save the inspection as a baseline for drift detection:
 
         agent-audit inspect sse https://example.com/sse --baseline .agent-audit-baseline.json
+
+    Use --compare to see what changed since that baseline:
+
+        agent-audit inspect sse https://example.com/sse --compare .agent-audit-baseline.json
     """
+    if compare and (baseline or update):
+        raise click.UsageError("--compare only reads a baseline; use it without --baseline or --update")
+
     # Join target parts back together
     target_str = ' '.join(target)
 
@@ -286,7 +378,8 @@ def inspect(transport_type: str, target: tuple, timeout: int, output_format: str
         timeout=timeout,
         output_format=output_format,
         baseline_path=baseline,
-        update_baseline=update
+        update_baseline=update,
+        compare_path=compare
     )
 
     sys.exit(exit_code)

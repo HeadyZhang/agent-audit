@@ -18,6 +18,13 @@ from enum import Enum
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from agent_audit.analysis.mcp_change_details import (
+    REVIEW,
+    FieldChange,
+    explain_annotation_change,
+    explain_schema_change,
+)
+
 logger = logging.getLogger(__name__)
 
 
@@ -76,6 +83,9 @@ class ComponentSnapshot:
     description_hash: str = ""
     schema: Optional[Dict[str, Any]] = None
     schema_hash: Optional[str] = None
+    # Tools only. None means the baseline was saved before annotations were recorded.
+    annotations: Optional[Dict[str, Any]] = None
+    annotations_hash: Optional[str] = None
     extra: Dict[str, Any] = field(default_factory=dict)
 
 
@@ -108,10 +118,24 @@ class DriftFinding:
     details: str
     confidence: float
     pattern_type: str = ""
+    changes: List[FieldChange] = field(default_factory=list)
 
     def __post_init__(self):
         if not self.pattern_type:
             self.pattern_type = DRIFT_TO_PATTERN_TYPE.get(self.drift_type, "mcp_tool_drift_modified")
+
+    def to_dict(self) -> Dict[str, Any]:
+        """Convert to dictionary for JSON serialization."""
+        return {
+            "rule_id": "AGENT-054",
+            "drift_type": self.drift_type,
+            "server_name": self.server_name,
+            "component_type": self.component_type,
+            "component_name": self.component_name,
+            "details": self.details,
+            "confidence": self.confidence,
+            "changes": [c.to_dict() for c in self.changes],
+        }
 
 
 def _compute_hash(data: Any) -> str:
@@ -159,11 +183,14 @@ class MCPBaselineManager:
                 name = tool.get("name", "unknown")
                 desc = tool.get("description", "")
                 schema = tool.get("inputSchema", {})
+                annotations = tool.get("annotations") or {}
                 snapshot.tools[name] = ComponentSnapshot(
                     description=desc,
                     description_hash=_compute_hash(desc),
                     schema=schema,
                     schema_hash=_compute_hash(schema) if schema else None,
+                    annotations=annotations,
+                    annotations_hash=_compute_hash(annotations),
                 )
 
             # Snapshot resources
@@ -379,10 +406,19 @@ class MCPBaselineManager:
                         f"{component_type.title()} '{name}' description changed on '{server_name}'"
                     ),
                     confidence=DRIFT_CONFIDENCE.get(modified_type, 0.75),
+                    changes=[FieldChange(
+                        "description", REVIEW, "description changed",
+                        baseline_snap.description, current_desc,
+                    )],
                 ))
 
             # Compare schema (for tools)
-            if baseline_snap.schema_hash:
+            schema_recorded = bool(baseline_snap.schema_hash) or (
+                component_type == "tool"
+                and baseline_snap.annotations is not None
+                and bool(current_item.get("inputSchema"))
+            )
+            if schema_recorded:
                 current_schema = current_item.get("inputSchema", current_item.get("arguments", {}))
                 schema_hash = _compute_hash(current_schema)
                 if schema_hash != baseline_snap.schema_hash:
@@ -396,9 +432,56 @@ class MCPBaselineManager:
                             f"on '{server_name}'"
                         ),
                         confidence=DRIFT_CONFIDENCE.get(modified_type, 0.75),
+                        changes=(
+                            explain_schema_change(baseline_snap.schema, current_schema)
+                            if component_type == "tool" else []
+                        ),
+                    ))
+
+            # Compare annotations (tools only, and only if the baseline recorded them)
+            if component_type == "tool" and baseline_snap.annotations is not None:
+                current_annotations = current_item.get("annotations") or {}
+                if _compute_hash(current_annotations) != baseline_snap.annotations_hash:
+                    findings.append(DriftFinding(
+                        drift_type=modified_type,
+                        server_name=server_name,
+                        component_name=name,
+                        component_type=component_type,
+                        details=f"Tool '{name}' annotations changed on '{server_name}'",
+                        confidence=DRIFT_CONFIDENCE.get(modified_type, 0.75),
+                        changes=explain_annotation_change(
+                            baseline_snap.annotations, current_annotations
+                        ),
                     ))
 
         return findings
+
+    @staticmethod
+    def find_unrecorded(current: Dict[str, Any], baseline: BaselineData) -> List[Dict[str, Any]]:
+        """
+        List tools whose schema or annotations the baseline never recorded.
+
+        Baselines saved by `inspect` before field-level drift stored an empty
+        schema and no annotations. That is missing data, not drift.
+        """
+        missing: List[Dict[str, Any]] = []
+        for server_name, data in sorted(current.items()):
+            snap = baseline.servers.get(server_name)
+            if snap is None:
+                continue
+            for tool in data.get("tools", []):
+                saved = snap.tools.get(tool.get("name", ""))
+                if saved is None or saved.annotations is not None:
+                    continue
+                parts = ["annotations"]
+                if not saved.schema_hash:
+                    parts.insert(0, "inputSchema")
+                missing.append({
+                    "server_name": server_name,
+                    "component_name": tool.get("name", ""),
+                    "not_recorded": parts,
+                })
+        return missing
 
     def _apply_confidence_adjustments(
         self,
@@ -458,6 +541,9 @@ class MCPBaselineManager:
                     "input_schema": t_snap.schema,
                     "input_schema_hash": t_snap.schema_hash,
                 }
+                if t_snap.annotations is not None:
+                    tools[t_name]["annotations"] = t_snap.annotations
+                    tools[t_name]["annotations_hash"] = t_snap.annotations_hash
             resources = {}
             for r_key, r_snap in snap.resources.items():
                 resources[r_key] = {
@@ -506,6 +592,8 @@ class MCPBaselineManager:
                     description_hash=t_data.get("description_hash", ""),
                     schema=t_data.get("input_schema"),
                     schema_hash=t_data.get("input_schema_hash"),
+                    annotations=t_data.get("annotations"),
+                    annotations_hash=t_data.get("annotations_hash"),
                 )
             for r_key, r_data in server_data.get("resources", {}).items():
                 snap.resources[r_key] = ComponentSnapshot(

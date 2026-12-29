@@ -1204,9 +1204,25 @@ Create a baseline after initial security audit and compare against it on every s
 # Create baseline
 agent-audit inspect sse https://example.com/sse --baseline .agent-audit-baseline.json
 
-# Detect drift
-agent-audit scan . --mcp-baseline .agent-audit-baseline.json
+# Compare the live server with it (reads the baseline, never writes to it)
+agent-audit inspect sse https://example.com/sse --compare .agent-audit-baseline.json
 ```
+
+For a changed tool, `--compare` lists each changed input schema field, annotation or description
+with its old and new value and one of three labels:
+
+| Label | Meaning |
+|-------|---------|
+| `wider` | The tool now declares more: a new input, a removed limit, a read-only hint that is gone |
+| `narrower` | The tool now declares less |
+| `review` | It changed, but the direction is not clear, for example a new description |
+
+The labels describe what the server declares. They do not change the severity or confidence of the
+finding, and `--compare` does not change the exit code. With `--format json` the result is under
+`baseline_comparison`.
+
+Baselines saved by 0.20.0 or earlier hold no tool schemas or annotations. Those tools are listed
+under `not_recorded` instead of being reported as drift. Save a new baseline to compare them.
 
 ---
 

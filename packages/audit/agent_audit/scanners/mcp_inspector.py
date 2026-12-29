@@ -267,6 +267,8 @@ class MCPInspector:
             parameters=parameters,
             has_input_validation=schema_analysis.get("has_validation", False),
             mcp_server="remote",
+            input_schema=input_schema or {},
+            annotations=raw_tool.get("annotations") or {},
         )
 
         tool.update_capability_flags()
